@@ -7,7 +7,7 @@ const portfolioSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: ['ghostwriting', 'editing', 'copywriting', 'content-strategy', 'book-writing', 'blog-writing'],
+      enum: ['Business', 'Personal Development', 'Memoirs', 'Blog Posts', 'Articles', 'Social Media'],
     },
     thumbnail: { type: String, default: '' },
     contentPreview: { type: String, default: '' },
