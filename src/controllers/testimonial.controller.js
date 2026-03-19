@@ -1,9 +1,17 @@
 const Testimonial = require('../models/testimonial.model');
 
+function getEffectiveStatus(testimonial) {
+  if (testimonial.status) {
+    return testimonial.status;
+  }
+
+  return testimonial.published ? 'published' : 'pending';
+}
+
 const getTestimonials = async (req, res) => {
   try {
     const { featured, published } = req.query;
-    const filter = req.user ? {} : { published: true };
+    const filter = req.user ? {} : { $or: [{ status: 'published' }, { status: { $exists: false }, published: true }] };
 
     if (typeof published !== 'undefined') {
       filter.published = published === 'true';
@@ -22,7 +30,7 @@ const getTestimonial = async (req, res) => {
   try {
     const testimonial = await Testimonial.findById(req.params.id);
     if (!testimonial) return res.status(404).json({ message: 'Testimonial not found' });
-    if (!testimonial.published && !req.user) {
+    if (getEffectiveStatus(testimonial) !== 'published' && !req.user) {
       return res.status(404).json({ message: 'Testimonial not found' });
     }
     res.json(testimonial);
@@ -33,7 +41,12 @@ const getTestimonial = async (req, res) => {
 
 const createTestimonial = async (req, res) => {
   try {
-    const testimonial = await Testimonial.create(req.body);
+    const input = { ...req.body };
+    const status = input.status || (input.published ? 'published' : 'pending');
+    input.status = status;
+    input.published = status === 'published';
+
+    const testimonial = await Testimonial.create(input);
     res.status(201).json(testimonial);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -54,6 +67,7 @@ const createPublicTestimonial = async (req, res) => {
       quote: req.body.quote,
       rating: 5,
       featured: false,
+      status: 'pending',
       published: false,
     });
 
@@ -65,7 +79,15 @@ const createPublicTestimonial = async (req, res) => {
 
 const updateTestimonial = async (req, res) => {
   try {
-    const testimonial = await Testimonial.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const input = { ...req.body };
+
+    if (input.status) {
+      input.published = input.status === 'published';
+    } else if (typeof input.published !== 'undefined') {
+      input.status = input.published ? 'published' : 'declined';
+    }
+
+    const testimonial = await Testimonial.findByIdAndUpdate(req.params.id, input, { new: true, runValidators: true });
     if (!testimonial) return res.status(404).json({ message: 'Testimonial not found' });
     res.json(testimonial);
   } catch (error) {

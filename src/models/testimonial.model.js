@@ -9,6 +9,11 @@ const testimonialSchema = new mongoose.Schema(
     quote: { type: String, required: true },
     rating: { type: Number, min: 1, max: 5, default: 5 },
     featured: { type: Boolean, default: false },
+    status: {
+      type: String,
+      enum: ['pending', 'published', 'declined'],
+      default: 'pending',
+    },
     published: { type: Boolean, default: true },
   },
   { timestamps: true }
