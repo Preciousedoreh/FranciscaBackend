@@ -58,6 +58,11 @@ const createPublicTestimonial = async (req, res) => {
     const imageUrl = req.file
       ? `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
       : '';
+    const parsedRating = Number(req.body.rating);
+    const rating =
+      Number.isFinite(parsedRating) && parsedRating >= 0 && parsedRating <= 5
+        ? parsedRating
+        : 5;
 
     const testimonial = await Testimonial.create({
       clientName: req.body.clientName || req.body.name,
@@ -65,7 +70,7 @@ const createPublicTestimonial = async (req, res) => {
       clientCompany: req.body.clientCompany || req.body.company || '',
       clientImage: imageUrl,
       quote: req.body.quote,
-      rating: 5,
+      rating,
       featured: false,
       status: 'pending',
       published: false,

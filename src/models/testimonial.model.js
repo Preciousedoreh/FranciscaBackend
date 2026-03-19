@@ -7,7 +7,7 @@ const testimonialSchema = new mongoose.Schema(
     clientCompany: { type: String, default: '' },
     clientImage: { type: String, default: '' },
     quote: { type: String, required: true },
-    rating: { type: Number, min: 1, max: 5, default: 5 },
+    rating: { type: Number, min: 0, max: 5, default: 5 },
     featured: { type: Boolean, default: false },
     status: {
       type: String,
