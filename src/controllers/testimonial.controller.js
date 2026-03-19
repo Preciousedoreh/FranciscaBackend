@@ -2,8 +2,13 @@ const Testimonial = require('../models/testimonial.model');
 
 const getTestimonials = async (req, res) => {
   try {
-    const { featured } = req.query;
-    const filter = { published: true };
+    const { featured, published } = req.query;
+    const filter = req.user ? {} : { published: true };
+
+    if (typeof published !== 'undefined') {
+      filter.published = published === 'true';
+    }
+
     if (featured) filter.featured = featured === 'true';
 
     const testimonials = await Testimonial.find(filter).sort({ createdAt: -1 });
@@ -17,6 +22,9 @@ const getTestimonial = async (req, res) => {
   try {
     const testimonial = await Testimonial.findById(req.params.id);
     if (!testimonial) return res.status(404).json({ message: 'Testimonial not found' });
+    if (!testimonial.published && !req.user) {
+      return res.status(404).json({ message: 'Testimonial not found' });
+    }
     res.json(testimonial);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -26,6 +34,29 @@ const getTestimonial = async (req, res) => {
 const createTestimonial = async (req, res) => {
   try {
     const testimonial = await Testimonial.create(req.body);
+    res.status(201).json(testimonial);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+const createPublicTestimonial = async (req, res) => {
+  try {
+    const imageUrl = req.file
+      ? `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
+      : '';
+
+    const testimonial = await Testimonial.create({
+      clientName: req.body.clientName || req.body.name,
+      clientTitle: req.body.clientTitle || req.body.title || '',
+      clientCompany: req.body.clientCompany || req.body.company || '',
+      clientImage: imageUrl,
+      quote: req.body.quote,
+      rating: 5,
+      featured: false,
+      published: false,
+    });
+
     res.status(201).json(testimonial);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -52,4 +83,11 @@ const deleteTestimonial = async (req, res) => {
   }
 };
 
-module.exports = { getTestimonials, getTestimonial, createTestimonial, updateTestimonial, deleteTestimonial };
+module.exports = {
+  getTestimonials,
+  getTestimonial,
+  createTestimonial,
+  createPublicTestimonial,
+  updateTestimonial,
+  deleteTestimonial,
+};
